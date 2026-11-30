@@ -130,6 +130,7 @@ As etapas usam `configs/t2.yaml` por padrão, na ordem abaixo:
 .venv\Scripts\python -m visao_computacional.cli comparar
 .venv\Scripts\python -m visao_computacional.cli redes-figuras
 .venv\Scripts\python -m visao_computacional.cli relatorio-final
+.venv\Scripts\python -m visao_computacional.cli artigo
 ```
 
 - `imagens` lê os 10.000 recortes uma vez (128 × 128, RGB) e mede o tempo de preparo.
@@ -143,6 +144,14 @@ As etapas usam `configs/t2.yaml` por padrão, na ordem abaixo:
 - `redes-figuras` gera as figuras e as montagens para a anotação cega dos erros em
   `resultados/t2/anotacao/`. As categorias atribuídas ficam em `relatorios/final/anotacao_erros.csv`.
 - `relatorio-final` preenche `relatorios/final/modelo.md` e gera Markdown e PDF.
+- `artigo` gera a versão em artigo no formato da SBC: preenche `relatorios/artigo/modelo.tex`,
+  copia as figuras para `relatorios/artigo/figuras/` e escreve `artigo.tex`. Se houver LaTeX
+  instalado (testado com MiKTeX 26.5, pdflatex + bibtex), compila também `artigo.pdf`. A pasta
+  é autocontida: `artigo.tex`, `referencias.bib`, `sbc-template.sty`, `sbc.bst` e `figuras/`
+  bastam para compilar em outra máquina ou no Overleaf. No Windows, o MiKTeX pode ser instalado
+  com `winget install --id MiKTeX.MiKTeX -e --scope user`; habilite a instalação automática de
+  pacotes com `initexmf --set-config-value=[MPM]AutoInstall=1` e atualize os pacotes com
+  `miktex packages update` antes da primeira compilação.
 
 Com a mesma semente, as mesmas 8 threads e a mesma máquina, os pesos se repetem; em outro
 processador ou com outra versão do PyTorch, pequenas diferenças numéricas são esperadas.

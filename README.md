@@ -5,6 +5,7 @@ linear; o T2 usa uma CNN treinada do zero (CNN-3) e, como extensão, MobileNetV2
 manifesto, nas mesmas partições e no mesmo teste.
 
 **Relatório final combinado (T1 + T2):** [Markdown](relatorios/final/relatorio.md) e [PDF](relatorios/final/relatorio.pdf).
+**Artigo no formato SBC:** [PDF](relatorios/artigo/artigo.pdf) e [LaTeX](relatorios/artigo/artigo.tex).
 
 Código reutilizável em `src/`, parâmetros em `configs/`, documentação em `docs/`, evidências em
 `resultados/t1/` e fonte/PDF do relatório em `relatorios/t1/`.

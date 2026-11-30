@@ -24,6 +24,7 @@ COMANDOS_T2 = (
     "comparar",
     "redes-figuras",
     "relatorio-final",
+    "artigo",
 )
 
 
@@ -66,6 +67,7 @@ def main():
             "comparar": ("comparacao", "comparar"),
             "redes-figuras": ("t2_figuras", "redes_figuras"),
             "relatorio-final": ("relatorio_final", "relatorio_final"),
+            "artigo": ("artigo", "artigo"),
         }[args.comando]
         actions = {args.comando: getattr(importlib.import_module(f".{module}", __package__), function)}
     actions[args.comando](config)

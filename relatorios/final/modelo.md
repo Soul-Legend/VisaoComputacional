@@ -2,7 +2,8 @@
 
 Relatório final | INE5443 - Reconhecimento de Padrões | 2026-2
 
-Repositório: Soul-Legend/VisaoComputacional
+Código: [github.com/Soul-Legend/VisaoComputacional](https://github.com/Soul-Legend/VisaoComputacional) |
+Slides e vídeo: Quadro 2
 
 ### Resumo
 
@@ -79,7 +80,19 @@ O texto segue a mesma ordem. A seção 2 apresenta dados, protocolo e métricas;
 linha de base clássica e os limites que motivaram a segunda etapa; a seção 4 descreve as redes
 convolucionais. As seções 5 a 7 comparam as abordagens no teste, em condições adversas e pelos
 erros que cometem, e as seções 8 e 9 discutem o que os resultados permitem concluir. As informações
-para reproduzir o estudo ficam ao final.
+para reproduzir o estudo ficam ao final, e o Quadro 2 reúne os links do conjunto de dados, do código,
+dos pesos treinados, dos slides e do vídeo.
+
+<!-- COLS 1.1,3.4 -->
+| Material | Endereço |
+| --- | --- |
+| Conjunto de dados | Página do CNRPark+EXT: [cnrpark.it](http://cnrpark.it/). Recortes CNR-EXT usados: [CNR-EXT-Patches-150x150.zip](https://github.com/fabiocarrara/deep-parking/releases/download/archive/CNR-EXT-Patches-150x150.zip) |
+| Código da solução | [github.com/Soul-Legend/VisaoComputacional](https://github.com/Soul-Legend/VisaoComputacional) |
+| Checkpoints das redes | [modelos/t2 no repositório](https://github.com/Soul-Legend/VisaoComputacional/tree/main/modelos/t2): cnn3_sem_s42.pt (CNN-3) e mobilenet_sem_s42.pt (MobileNetV2) |
+| Apresentação | [Google Apresentações](https://docs.google.com/presentation/d/1pJXLdmfwEZHV80QnxFSoaokT9XVGroyVFWL9JKww0yQ/edit?usp=sharing) |
+| Vídeo | [youtube.com/watch?v=_nHW_uV2Lbo](https://www.youtube.com/watch?v=_nHW_uV2Lbo) |
+
+Quadro 2. Links do trabalho.
 
 <!-- PAGEBREAK -->
 
@@ -779,5 +792,8 @@ selecao.csv e curvas.csv registram a escolha pela validação; congelamento.json
 teste.csv e predicoes/, o lote único de teste; comparacao.csv, pares.csv e clima_comparado.csv, os
 intervalos e testes pareados; generalizacao*.csv, o experimento de câmera nova; e
 anotacao_erros_cruzada.csv, a anotação cega cruzada com os erros. As figuras das redes estão em
-resultados/t2/figuras/. Os dados brutos e os pesos treinados ficam fora do Git; a documentação
-explica como obtê-los ou recriá-los.
+resultados/t2/figuras/. Os pesos das duas redes avaliadas no teste estão em modelos/t2/
+(cnn3_sem_s42.pt e mobilenet_sem_s42.pt); seus SHA-256 conferem com os registrados em
+congelamento.json. Os demais pesos e os dados brutos ficam fora do Git, e a documentação explica
+como obtê-los ou recriá-los. Os links do conjunto de dados, do código, dos slides e do vídeo
+estão no Quadro 2.
