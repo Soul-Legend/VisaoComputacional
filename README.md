@@ -7,7 +7,7 @@ manifesto, nas mesmas partições e no mesmo teste.
 **Artigo no formato SBC:** [PDF](relatorios/artigo/artigo.pdf) e [LaTeX](relatorios/artigo/artigo.tex).
 
 Código reutilizável em `src/`, parâmetros em `configs/`, documentação em `docs/`, evidências em
-`resultados/t1/` e fonte/PDF do relatório em `relatorios/t1/`.
+`resultados/t1/` e `resultados/t2/`, checkpoints das redes em `modelos/t2/` e artigo em `relatorios/artigo/`.
 
 ## Ambiente
 
@@ -15,13 +15,13 @@ Python 3.11 ou superior (experimento executado com Python 3.12).
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev,report]"
+.venv\Scripts\python -m pip install -e ".[dev,cnn]"
 ```
 
 Consulte [reprodução](docs/reproducao.md) e [dataset](docs/dataset.md).
 Veja também a [explicação visual de HSV, LBP e HOG](docs/metodos.md), com exemplos reais de treino.
 
-Datasets, caches e modelos não são versionados. Não há detector de vagas: as posições são conhecidas.
+Datasets e caches não são versionados; dos modelos, só os dois checkpoints avaliados no T2. Não há detector de vagas: as posições são conhecidas.
 
 ## Execução
 
@@ -53,7 +53,6 @@ O protocolo selecionou **LBP + SVM, C=0,01**, pela validação. A combinação t
 F1 de teste; isso não alterou a seleção. São resultados de um único subconjunto, sem teste
 de significância. As datas são distintas, mas as mesmas câmeras e vagas aparecem nas partições.
 
-- [Relatório em Markdown](relatorios/t1/relatorio.md) e [PDF](relatorios/t1/relatorio.pdf).
 - [Métricas completas](resultados/t1/metricas/teste.csv) e [validação](resultados/t1/metricas/validacao.csv).
 - [Auditoria](resultados/t1/metricas/auditoria.json), [manifesto](data/manifests/t1.csv) e
   [predições individuais](resultados/t1/predicoes/).

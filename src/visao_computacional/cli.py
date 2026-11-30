@@ -14,7 +14,6 @@ COMANDOS_T1 = (
     "avaliar",
     "figuras",
     "ilustracoes",
-    "relatorio",
 )
 COMANDOS_T2 = (
     "imagens",
@@ -38,7 +37,6 @@ def main():
         from .dados import baixar, preparar
         from .descritores import extrair
         from .ilustracoes import ilustracoes
-        from .relatorio import relatorio
         from .treinamento import treinar
         from .visualizacao import explorar, figuras
 
@@ -51,7 +49,6 @@ def main():
             "avaliar": avaliar,
             "figuras": figuras,
             "ilustracoes": ilustracoes,
-            "relatorio": relatorio,
         }
     else:
         from .redes import carregar_config_t2

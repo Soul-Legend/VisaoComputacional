@@ -55,9 +55,8 @@ Com o dataset extraído e o manifesto disponível:
 
 ```powershell
 .venv\Scripts\python -m visao_computacional.cli ilustracoes
-.venv\Scripts\python -m visao_computacional.cli relatorio
 ```
 
-Esses comandos não treinam modelos nem executam a avaliação. O par preferido foi inspecionado
+O comando não treina modelos nem executa a avaliação. O par preferido foi inspecionado
 visualmente; se ele não estiver em outro manifesto, o gerador procura uma vaga de treino com
 as duas classes no mesmo dia. Os exemplos efetivamente utilizados ficam registrados no JSON.

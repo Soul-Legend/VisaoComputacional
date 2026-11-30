@@ -1,9 +1,8 @@
-"""Conversoes usadas para gerar o artigo LaTeX a partir das mesmas tabelas do relatorio."""
+"""Conversoes usadas para gerar o artigo LaTeX a partir das tabelas de evidencias."""
 
 import pytest
 
-from visao_computacional.artigo import escapar, preencher_tex, tabela_latex
-from visao_computacional.relatorio import tabela
+from visao_computacional.artigo import escapar, preencher_tex, tabela, tabela_latex
 
 
 def test_escapar_trata_caracteres_especiais_e_negativos():
