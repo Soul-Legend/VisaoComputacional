@@ -8,7 +8,6 @@ No Windows, os exemplos usam diretamente o Python do ambiente, sem exigir ativa√
 ```powershell
 git clone https://github.com/Soul-Legend/VisaoComputacional.git
 cd VisaoComputacional
-git switch feat/t1-classificacao-vagas
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-lock.txt
 .venv\Scripts\python -m pip install --no-deps -e .

@@ -18,8 +18,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev,report]"
 ```
 
-Consulte [reprodução](docs/reproducao.md), [dataset](docs/dataset.md),
-[metodologia](docs/metodologia.md) e [planejamento](docs/planejamento.md).
+Consulte [reprodução](docs/reproducao.md) e [dataset](docs/dataset.md).
 Veja também a [explicação visual de HSV, LBP e HOG](docs/metodos.md), com exemplos reais de treino.
 
 Datasets, caches e modelos não são versionados. Não há detector de vagas: as posições são conhecidas.
@@ -63,7 +62,7 @@ Os testes usam dados sintéticos somente para verificar o software; os números 
 
 ## Resultados do T2
 
-Protocolo registrado antes do treino em [docs/planejamento_t2.md](docs/planejamento_t2.md). A validação
+O protocolo, descrito no artigo, foi fixado antes do treino. A validação
 escolheu a CNN-3 sem aumento de dados; o teste foi aberto uma única vez depois do congelamento.
 Intervalos de 95% por bootstrap agrupado por captura (695 capturas, 2.000 reamostragens).
 
