@@ -14,7 +14,6 @@ COMANDOS_T1 = (
     "avaliar",
     "figuras",
     "ilustracoes",
-    "relatorio",
 )
 COMANDOS_T2 = (
     "imagens",
@@ -23,7 +22,7 @@ COMANDOS_T2 = (
     "generalizacao",
     "comparar",
     "redes-figuras",
-    "relatorio-final",
+    "artigo",
 )
 
 
@@ -38,7 +37,6 @@ def main():
         from .dados import baixar, preparar
         from .descritores import extrair
         from .ilustracoes import ilustracoes
-        from .relatorio import relatorio
         from .treinamento import treinar
         from .visualizacao import explorar, figuras
 
@@ -51,7 +49,6 @@ def main():
             "avaliar": avaliar,
             "figuras": figuras,
             "ilustracoes": ilustracoes,
-            "relatorio": relatorio,
         }
     else:
         from .redes import carregar_config_t2
@@ -65,7 +62,7 @@ def main():
             "generalizacao": ("t2", "generalizacao"),
             "comparar": ("comparacao", "comparar"),
             "redes-figuras": ("t2_figuras", "redes_figuras"),
-            "relatorio-final": ("relatorio_final", "relatorio_final"),
+            "artigo": ("artigo", "artigo"),
         }[args.comando]
         actions = {args.comando: getattr(importlib.import_module(f".{module}", __package__), function)}
     actions[args.comando](config)

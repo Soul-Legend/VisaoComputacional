@@ -1,11 +1,11 @@
-# Protocolo do T2 registrado em docs/planejamento_t2.md.
+# Parâmetros do T2 (protocolo descrito no artigo).
 seed: 42
 data_root: data/raw/CNR-EXT
 manifest: data/manifests/t1.csv
 processed_dir: data/processed/t2
 models_dir: modelos/t2
 results_dir: resultados/t2
-report_dir: relatorios/final
+article_dir: relatorios/artigo
 t1_config: configs/t1.yaml
 image_size: [128, 128]
 threads: 8

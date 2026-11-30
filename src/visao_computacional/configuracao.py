@@ -16,8 +16,9 @@ def carregar_config(path):
     path = Path(path).resolve()
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     root = path.parent.parent
-    for key in ("data_root", "manifest", "processed_dir", "models_dir", "results_dir", "report_dir"):
-        config[key] = str((root / config[key]).resolve())
+    for key in ("data_root", "manifest", "processed_dir", "models_dir", "results_dir", "article_dir"):
+        if key in config:
+            config[key] = str((root / config[key]).resolve())
     config["config_path"] = str(path)
     config["project_root"] = str(root)
     return config
@@ -70,9 +71,11 @@ def proveniencia(config):
         "processed_dir",
         "models_dir",
         "results_dir",
-        "report_dir",
+        "article_dir",
         "config_path",
     ):
+        if key not in config:
+            continue
         public_config[key] = (
             Path(config[key]).relative_to(config["project_root"]).as_posix()
             if Path(config[key]).is_relative_to(config["project_root"])

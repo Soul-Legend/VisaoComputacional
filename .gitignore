@@ -15,4 +15,9 @@ data/processed/*
 !data/processed/.gitkeep
 modelos/*
 !modelos/.gitkeep
+# Checkpoints das duas redes avaliadas no teste (SHA-256 em resultados/t2/metricas/congelamento.json).
+!modelos/t2/
+modelos/t2/*
+!modelos/t2/cnn3_sem_s42.pt
+!modelos/t2/mobilenet_sem_s42.pt
 *.log

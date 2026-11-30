@@ -4,7 +4,6 @@ manifest: data/manifests/t1.csv
 processed_dir: data/processed
 models_dir: modelos
 results_dir: resultados/t1
-report_dir: relatorios/t1
 split_files:
   treino: LABELS/train.txt
   validacao: LABELS/val.txt

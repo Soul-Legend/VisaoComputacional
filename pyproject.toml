@@ -15,7 +15,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
-report = ["reportlab>=4,<5", "markdown-it-py>=3,<5", "pypdf>=5,<7", "pypdfium2>=4,<6"]
 cnn = ["torch>=2.4", "torchvision>=0.19", "scipy>=1.11"]
 
 [project.scripts]

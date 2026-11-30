@@ -4,10 +4,10 @@ Classificação de recortes de vagas em **livre (0)** ou **ocupada (1)**. O T1 u
 linear; o T2 usa uma CNN treinada do zero (CNN-3) e, como extensão, MobileNetV2 pré-treinada, no mesmo
 manifesto, nas mesmas partições e no mesmo teste.
 
-**Relatório final combinado (T1 + T2):** [Markdown](relatorios/final/relatorio.md) e [PDF](relatorios/final/relatorio.pdf).
+**Artigo no formato SBC:** [PDF](relatorios/artigo/artigo.pdf) e [LaTeX](relatorios/artigo/artigo.tex).
 
 Código reutilizável em `src/`, parâmetros em `configs/`, documentação em `docs/`, evidências em
-`resultados/t1/` e fonte/PDF do relatório em `relatorios/t1/`.
+`resultados/t1/` e `resultados/t2/`, checkpoints das redes em `modelos/t2/` e artigo em `relatorios/artigo/`.
 
 ## Ambiente
 
@@ -15,14 +15,13 @@ Python 3.11 ou superior (experimento executado com Python 3.12).
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev,report]"
+.venv\Scripts\python -m pip install -e ".[dev,cnn]"
 ```
 
-Consulte [reprodução](docs/reproducao.md), [dataset](docs/dataset.md),
-[metodologia](docs/metodologia.md) e [planejamento](docs/planejamento.md).
+Consulte [reprodução](docs/reproducao.md) e [dataset](docs/dataset.md).
 Veja também a [explicação visual de HSV, LBP e HOG](docs/metodos.md), com exemplos reais de treino.
 
-Datasets, caches e modelos não são versionados. Não há detector de vagas: as posições são conhecidas.
+Datasets e caches não são versionados; dos modelos, só os dois checkpoints avaliados no T2. Não há detector de vagas: as posições são conhecidas.
 
 ## Execução
 
@@ -54,7 +53,6 @@ O protocolo selecionou **LBP + SVM, C=0,01**, pela validação. A combinação t
 F1 de teste; isso não alterou a seleção. São resultados de um único subconjunto, sem teste
 de significância. As datas são distintas, mas as mesmas câmeras e vagas aparecem nas partições.
 
-- [Relatório em Markdown](relatorios/t1/relatorio.md) e [PDF](relatorios/t1/relatorio.pdf).
 - [Métricas completas](resultados/t1/metricas/teste.csv) e [validação](resultados/t1/metricas/validacao.csv).
 - [Auditoria](resultados/t1/metricas/auditoria.json), [manifesto](data/manifests/t1.csv) e
   [predições individuais](resultados/t1/predicoes/).
@@ -63,7 +61,7 @@ Os testes usam dados sintéticos somente para verificar o software; os números 
 
 ## Resultados do T2
 
-Protocolo registrado antes do treino em [docs/planejamento_t2.md](docs/planejamento_t2.md). A validação
+O protocolo, descrito no artigo, foi fixado antes do treino. A validação
 escolheu a CNN-3 sem aumento de dados; o teste foi aberto uma única vez depois do congelamento.
 Intervalos de 95% por bootstrap agrupado por captura (695 capturas, 2.000 reamostragens).
 
@@ -77,7 +75,7 @@ Intervalos de 95% por bootstrap agrupado por captura (695 capturas, 2.000 reamos
 CNN-3 menos HSV + LBP + HOG: +0,0534 de F1 macro, IC [0,040; 0,067], McNemar p < 0,0001.
 As sementes 43 e 44 da CNN-3 obtiveram 0,9871 e 0,9870. Com a câmera do teste fora do treino
 (uma câmera por vez), a CNN-3 caiu para 0,9693, contra 0,9054 da combinação e 0,8963 do LBP no mesmo
-cenário. A análise cega dos erros está no relatório final.
+cenário. A análise cega dos erros está no artigo.
 
 - [Métricas do T2](resultados/t2/metricas/), [predições](resultados/t2/predicoes/) e [figuras](resultados/t2/figuras/).
-- Comandos do T2 em [reprodução](docs/reproducao.md#t2-redes-neurais-e-relatório-combinado).
+- Comandos do T2 em [reprodução](docs/reproducao.md#t2-redes-neurais-e-artigo).

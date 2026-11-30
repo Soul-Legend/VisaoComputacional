@@ -1,0 +1,775 @@
+% Artigo no formato SBC gerado por `python -m visao_computacional.cli artigo`.
+% Os marcadores entre chaves duplas sao preenchidos com as evidencias congeladas.
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{textcomp}
+\usepackage{graphicx,url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[section]{placeins}  % figuras e tabelas nao passam para a secao seguinte
+
+\graphicspath{{figuras/}}
+\urlstyle{same}  % enderecos na fonte do texto, quebrando melhor nas barras
+\sloppy
+
+\title{Classificação de ocupação de vagas de estacionamento:\\
+de descritores clássicos a redes convolucionais}
+
+\author{Viccenzo Escarrone (22215096)\inst{1}, Jessica Regina dos Santos (22100626)\inst{1},\\
+Bianca Mazzuco Verzola (22202621)\inst{1},\\
+Pedro Henrique de Sena Trombini Taglialenha (22203674)\inst{1}}
+
+\address{INE5443 -- Visão Computacional -- Grupo 2\\
+  Departamento de Informática e Estatística (INE)\\
+  Universidade Federal de Santa Catarina (UFSC) -- Florianópolis -- SC -- Brasil}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  We study how to decide whether a cropped image of a parking space shows a free or an occupied
+  space. A classical baseline describes each crop with hand-crafted color, texture and gradient
+  features (HSV, LBP, HOG) and classifies it with a linear SVM; we then test whether a small
+  convolutional network trained from scratch (CNN-3) overcomes the limits of that baseline. All
+  models use the same 10,000 CNR-EXT images and the same frozen test set. On test, the
+  best classical model reached a macro F1 of 0.9295, while CNN-3 reached
+  0.9829 and a pretrained MobileNetV2 reached 0.9911. Trained without the
+  test camera, CNN-3 still scored 0.9693, above both classical models.
+\end{abstract}
+
+\begin{resumo}
+  Este trabalho estuda como decidir se o recorte de uma vaga de estacionamento mostra uma vaga
+  livre ou ocupada. Uma linha de base clássica descreve cada recorte por características de cor,
+  textura e gradientes (HSV, LBP e HOG) e o classifica com uma SVM linear; em seguida, verificamos
+  se uma rede convolucional pequena treinada do zero (CNN-3) supera os limites dessa linha de
+  base. Todos os modelos usam as mesmas 10.000 imagens do CNR-EXT e o mesmo teste congelado.
+  No teste, o melhor modelo clássico alcançou F1 macro de 0,9295; a CNN-3, 0,9829;
+  e uma MobileNetV2 pré-treinada, 0,9911. Treinada sem a câmera do teste, a CNN-3
+  manteve 0,9693, acima dos dois modelos clássicos.
+\end{resumo}
+
+% ======================================================================
+\section{Introdução}
+
+Saber quais vagas estão livres reduz o tempo que motoristas gastam circulando em um
+estacionamento. Câmeras já instaladas podem fornecer essa informação, mas a aparência de uma mesma
+vaga muda muito ao longo do dia. Um carro altera cores, texturas e contornos; sombras, reflexos,
+chuva e vegetação também alteram essas pistas, sem que a vaga mude de estado. O desafio é
+reconhecer a ocupação apesar dessas variações.
+
+O escopo foi mantido estreito de propósito. O sistema recebe uma imagem já recortada de uma vaga
+cuja posição é conhecida e responde livre (0) ou ocupada (1). Ele não detecta vagas na imagem
+completa, não rastreia veículos e não processa vídeo. Essa delimitação concentra o estudo em uma
+pergunta: como uma abordagem clássica de visão computacional se compara a uma rede neural no mesmo
+problema, considerando desempenho, robustez e custo?
+
+O trabalho avançou em duas etapas, e a segunda parte do que a primeira revelou. Começamos pela
+abordagem clássica, em que a representação da imagem é fixa e escolhida por nós: histogramas de
+cor, códigos de textura ou orientações de gradientes. Só a fronteira de decisão de uma máquina de
+vetores de suporte (SVM) é aprendida. Essa linha de base acertou a maioria das vagas, mas errava de
+forma sistemática em algumas situações, como dias de sol com sombras fortes, o que aponta para um
+limite da própria representação. A segunda etapa testa se uma rede neural convolucional (CNN), que
+aprende ao mesmo tempo os filtros que descrevem a imagem e a decisão final, supera esse limite.
+
+Para que a comparação seja justa, a segunda etapa manteve tudo o que não faz parte do método: a
+mesma lista congelada de imagens, as mesmas partições, o mesmo redimensionamento e as mesmas
+métricas. Além da comparação principal, examinamos o desempenho por clima, a generalização para
+uma câmera ausente do treino e os erros de cada abordagem. A Seção~\ref{sec:dados} apresenta dados
+e protocolo; as Seções~\ref{sec:classica} e~\ref{sec:redes} descrevem os métodos; as
+Seções~\ref{sec:teste} a~\ref{sec:erros} comparam as abordagens; e as Seções~\ref{sec:discussao}
+e~\ref{sec:conclusao} discutem o que os resultados permitem concluir. O conjunto de dados, o
+código, os pesos treinados, os slides e o vídeo da apresentação estão listados ao final, em
+``Disponibilidade dos materiais''.
+
+% ======================================================================
+\section{Dados e protocolo experimental}\label{sec:dados}
+
+Esta seção descreve a origem das imagens, a divisão em partições, a forma de escolher modelos sem
+consultar o teste e as métricas. Tudo o que ela apresenta vale igualmente para os métodos
+clássicos e para as redes.
+
+\subsection{Origem e limpeza das imagens}
+
+O CNRPark+EXT foi publicado para estudar a ocupação de vagas \cite{amato2017}. Utilizamos a
+extensão CNR-EXT, com 144.965 recortes de nove câmeras capturados em 23 dias e organizados por
+clima: SUNNY (ensolarado), OVERCAST (nublado) e RAINY (chuvoso). As listas dos autores fornecem os
+rótulos e as partições oficiais de treino, validação e teste. Antes da amostragem, conferimos todas
+as imagens dessas listas: encontramos 0 imagens ilegíveis e excluímos 38
+registros com pixels idênticos e rótulos conflitantes. Depois, sorteamos 10.000 imagens com
+semente 42, preservando aproximadamente as proporções de classe, câmera e clima de cada partição
+oficial (Tabela~\ref{tab:dados}). Nenhuma imagem mudou de partição.
+
+\begin{table}[htb]
+\centering
+\caption{Composição do subconjunto usado no estudo.}\label{tab:dados}
+{\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Partição & Livre & Ocupada & Total \\
+\midrule
+treino & 3470 & 3530 & 7000 \\
+validacao & 420 & 1080 & 1500 \\
+teste & 638 & 862 & 1500 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+A Figura~\ref{fig:distribuicoes} mostra que o treino é quase balanceado, enquanto validação e teste
+preservam as proporções das listas oficiais. A validação tem 72,0\% de vagas
+ocupadas e nenhuma imagem de chuva, porque a lista oficial de validação não contém RAINY; o teste
+tem 57,5\% de ocupadas e 40,4\% de imagens chuvosas. Essa diferença é herdada
+do conjunto de dados e limita o quanto a validação representa o teste.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.92\textwidth]{distribuicoes.png}
+\caption{Quantidade de imagens por classe e clima em cada partição. A ausência de RAINY na
+validação vem da partição oficial.}\label{fig:distribuicoes}
+\end{figure}
+
+\subsection{O que muda entre treino e teste}
+
+Os exemplos da Figura~\ref{fig:exemplos} mostram por que a tarefa não se resume a encontrar uma
+mancha com formato de carro: a perspectiva muda entre câmeras, árvores encobrem parte das vagas e
+sombras alteram a aparência do asfalto. Todas as imagens foram redimensionadas para
+$128 \times 128$ pixels. Treino e teste não compartilham nenhuma data nem captura, mas compartilham
+as 9 câmeras e as 164 vagas. O teste principal mede,
+portanto, o desempenho em dias novos das mesmas câmeras e vagas; a Seção~\ref{sec:camera} retira
+uma câmera do treino para avaliar um cenário mais difícil.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.72\textwidth]{exemplos_treino.png}
+\caption{Exemplos de treino nas duas classes e nos três climas. Origem: CNRPark+EXT.}
+\label{fig:exemplos}
+\end{figure}
+
+\subsection{Escolha de modelos sem consultar o teste}\label{sec:protocolo}
+
+O treino ajusta os parâmetros; a validação escolhe entre configurações candidatas, como o valor de
+C da SVM ou o uso de aumento de dados na CNN; e o teste estima o desempenho da configuração
+escolhida em imagens que não influenciaram nenhuma decisão. Para todos os modelos, a regra de
+escolha foi o maior F1 macro na validação, arredondado a quatro casas, com empates resolvidos em
+favor da opção mais simples. Os modelos escolhidos foram congelados e identificados por
+\emph{hashes} SHA-256 antes de serem avaliados no teste, em um único lote por etapa; o código
+recusa repetir esse lote.
+
+A ordem das etapas exige um cuidado adicional. Quando as redes foram projetadas, o resultado
+clássico no teste já era conhecido. Para que esse conhecimento não influenciasse as redes, o
+protocolo delas, com arquiteturas, candidatos e regra de escolha, foi escrito antes do primeiro
+treino, e nenhuma decisão sobre as redes usou o teste.
+
+\subsection{Métricas e comparação}\label{sec:metricas}
+
+A acurácia pode esconder diferenças entre classes: prever sempre ``ocupada'' acerta muitos casos
+quando essa classe predomina. Por isso a seleção usou o F1 macro, a média simples do F1 das duas
+classes, em que o F1 é a média harmônica entre precisão e \emph{recall}. Para estimar a incerteza,
+usamos \emph{bootstrap} \cite{efron1993}. Como recortes da mesma fotografia compartilham
+iluminação e clima, o sorteio foi feito por captura: as 695 capturas do teste foram
+reamostradas inteiras, 2.000 vezes, e o intervalo de confiança de 95\% (IC 95\%) é o
+intervalo entre os percentis 2,5 e 97,5. O teste cobre apenas cinco dias, e a correlação entre
+imagens do mesmo dia não é capturada por esse procedimento.
+
+Para comparar dois modelos nas mesmas imagens, calculamos o intervalo da diferença de F1 macro nas
+mesmas reamostragens e aplicamos o teste exato de McNemar \cite{mcnemar1947}, que considera apenas
+as imagens em que um modelo acerta e o outro erra. O McNemar trata as imagens como independentes;
+o intervalo agrupado por captura é a evidência mais conservadora das duas.
+
+% ======================================================================
+\section{Linha de base clássica: descritores e SVM}\label{sec:classica}
+
+Na primeira etapa, cada recorte é convertido em um vetor numérico por um descritor escolhido
+manualmente, e uma SVM linear \cite{cortes1995} aprende a separar os vetores de vagas livres e
+ocupadas. As Figuras~\ref{fig:hsv} a~\ref{fig:hog} usam o mesmo par de imagens de treino, a vaga
+204 da câmera 6, livre às 07h46 e ocupada às 08h46 de 12/11/2015; o mesmo par reaparece na
+Seção~\ref{sec:mapas} para mostrar o que a CNN extrai dele.
+
+\subsection{HSV: distribuição das cores}
+
+O espaço HSV separa matiz (H), saturação (S) e valor (V, a intensidade). O descritor conta a fração
+de pixels em 16 intervalos de cada canal e concatena os três histogramas, formando 48
+características. A Figura~\ref{fig:hsv} mostra que o carro espalha a saturação e a intensidade por
+mais intervalos do que o asfalto. A representação é compacta, mas perde a posição das cores.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.9\textwidth]{metodo_hsv.png}
+\caption{Canais HSV e seus histogramas para a vaga livre e ocupada. Origem: CNRPark+EXT.}
+\label{fig:hsv}
+\end{figure}
+
+\subsection{LBP: texturas locais}
+
+O \emph{Local Binary Patterns} (LBP) compara cada pixel em tons de cinza com oito vizinhos em um
+círculo de raio um e atribui um código ao padrão dessas comparações \cite{ojala2002}. Na versão
+uniforme usada aqui, há dez códigos possíveis, e o descritor é o histograma normalizado desses
+códigos. A Figura~\ref{fig:lbp} mostra que os padrões de textura se distribuem de forma diferente
+nos dois recortes; o histograma, porém, descarta onde cada textura aparece.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.9\textwidth]{metodo_lbp.png}
+\caption{Da imagem em cinza ao mapa de códigos LBP e ao histograma de textura.}\label{fig:lbp}
+\end{figure}
+
+\subsection{HOG: contornos e orientações}
+
+O \emph{Histograms of Oriented Gradients} (HOG) resume a direção das mudanças de intensidade em
+células de $8 \times 8$ pixels, com nove orientações e normalização em blocos de $2 \times 2$
+células \cite{dalal2005}. Para recortes de $128 \times 128$, o vetor tem 8.100 características e
+preserva a organização espacial dos contornos (Figura~\ref{fig:hog}).
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.82\textwidth]{metodo_hog.png}
+\caption{Recortes originais, intensidade dos gradientes e orientações por célula.}\label{fig:hog}
+\end{figure}
+
+\subsection{Classificação e escolha pela validação}
+
+O mesmo fluxo foi usado para cada descritor e para a concatenação HSV + LBP + HOG, com 8.158
+características (Figura~\ref{fig:fluxo}). Cada componente é padronizado com média e desvio do
+treino (\texttt{StandardScaler}) e uma SVM linear (\texttt{LinearSVC}) aprende a fronteira. O
+parâmetro C, que controla o quanto a SVM penaliza erros de treino, foi escolhido na validação entre
+0,01; 0,1; 1 e 10.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.95\textwidth]{fluxo_classificacao.png}
+\caption{Fluxo clássico: o mesmo processo é aplicado a cada descritor e à combinação.}
+\label{fig:fluxo}
+\end{figure}
+
+A Tabela~\ref{tab:selecao_classica} mostra o melhor C de cada representação. Pela regra da
+Seção~\ref{sec:protocolo}, o modelo escolhido foi o LBP, com C = 0,01 e F1 macro de
+0,9028, praticamente empatado com a combinação dos três descritores (0,9027).
+Nenhuma SVM levou mais de dez segundos para ajustar. O LBP e a combinação servem de referências
+clássicas na Seção~\ref{sec:teste}.
+
+\begin{table}[htb]
+\centering
+\caption{Escolha da linha de base clássica na validação, com o melhor C de cada representação.}
+\label{tab:selecao_classica}
+{\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Representação & Dimensão & C escolhido & F1 macro val. & Ajuste (s) \\
+\midrule
+HOG & 8.100 & 0,01 & 0,8762 & 8,545 \\
+HSV & 48 & 0,1 & 0,7463 & 0,028 \\
+LBP & 10 & 0,01 & 0,9028 & 0,005 \\
+HSV + LBP + HOG & 8.158 & 0,01 & 0,9027 & 5,952 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+\subsection{Limites de uma representação fixa}\label{sec:limites}
+
+Os três descritores mostram escolhas que a abordagem clássica obriga a fazer antes de ver os dados:
+o que medir e quanto da posição preservar. HSV e LBP resumem o recorte inteiro em um histograma e
+descartam onde cada cor ou textura aparece; uma sombra forte ou um canteiro de grama pode, assim,
+produzir um histograma parecido com o da lataria de um carro. O HOG preserva a posição dos
+contornos, mas com células e orientações fixas, e a SVM linear só combina essas características de
+forma aditiva. A segunda etapa remove essas escolhas: em vez de projetar a representação, deixamos
+que ela seja aprendida a partir dos próprios exemplos.
+
+% ======================================================================
+\section{Redes convolucionais: representação aprendida}\label{sec:redes}
+
+Nesta etapa, uma rede neural convolucional recebe os pixels e ajusta, durante o treino, tanto os
+filtros que extraem características quanto a regra que decide a classe \cite{lecun1998}. A
+configuração final foi escolhida com a mesma regra de validação usada para a SVM.
+
+\subsection{Arquitetura da CNN-3}
+
+Uma camada convolucional desliza filtros de $3 \times 3$ pixels sobre a imagem e produz um mapa que
+indica onde cada padrão aparece. Cada convolução é seguida por normalização em lote
+(\emph{batch normalization}) \cite{ioffe2015}, pela função ReLU, que zera valores negativos, e por
+\emph{max pooling}, que reduz o mapa à metade. A Figura~\ref{fig:arquitetura} mostra a
+arquitetura: três blocos reduzem a imagem de $128 \times 128$ para $16 \times 16$ posições enquanto
+aumentam o número de mapas de 3 para 128. O resultado é achatado em um vetor de 32.768 valores e
+passa por uma camada densa de 128 unidades com \emph{dropout} de 50\% \cite{srivastava2014}. A
+última camada produz um único valor, convertido pela função sigmoide em probabilidade de ocupação;
+a vaga é classificada como ocupada quando essa probabilidade passa de 0,5. A rede tem
+4.288.257 parâmetros, a maioria na camada densa.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{arquitetura_cnn.png}
+\caption{Arquitetura da CNN-3. A altura de cada bloco é proporcional à resolução espacial e a
+largura cresce com o número de mapas.}\label{fig:arquitetura}
+\end{figure}
+
+\subsection{Treinamento e aumento de dados}
+
+O treino minimiza a entropia cruzada binária com o otimizador Adam \cite{kingma2015}, em lotes de
+64 imagens, taxa de aprendizado 0,001 e \emph{weight decay} de 0,0001. Os pixels foram
+normalizados com a média e o desvio de cada canal no treino. Ao fim de cada época, medimos o F1
+macro da validação e guardamos os pesos da melhor época; o treino parava após seis épocas sem
+melhora, com limite de 25 épocas. O aumento de dados (\emph{data augmentation}) cria, a cada época,
+versões modificadas das imagens de treino com transformações plausíveis para uma câmera fixa:
+rotação de até 8\textdegree, zoom de 0,9 a 1,1, deslocamento de até 6\% e variações de brilho e
+contraste de $\pm$20\% (Figura~\ref{fig:aumento}). Não houve espelhamento, porque inverter a cena
+criaria geometrias que as câmeras não produzem.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.9\textwidth]{aumento.png}
+\caption{Uma imagem de treino e cinco variações sorteadas pelo aumento de dados.}
+\label{fig:aumento}
+\end{figure}
+
+\subsection{Escolha da configuração pela validação}
+
+A única escolha da CNN-3 feita pela validação foi usar ou não o aumento de dados, papel equivalente
+ao do parâmetro C na SVM. A Tabela~\ref{tab:selecao} mostra que a versão sem aumento
+obteve o maior F1 macro de validação e foi a escolhida.
+
+\begin{table}[htb]
+\centering
+\caption{Seleção da CNN-3 na validação. A época salva é a de maior F1 macro de validação.}
+\label{tab:selecao}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Configuração & Época salva & Épocas rodadas & F1 macro val. & Perda val. & Treino (min) \\
+\midrule
+CNN-3 sem aumento & 21 & 25 & 0,9743 & 0,1050 & 15,9 \\
+CNN-3 com aumento & 6 & 12 & 0,9716 & 0,0972 & 7,4 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+As curvas da Figura~\ref{fig:curvas} ajudam a interpretar essa escolha. Sem aumento, a perda de
+treino continuou caindo até perto de 0,01, enquanto a de validação ficou entre 0,1 e 0,2 e oscilou,
+sinal de que a rede passou a memorizar detalhes do treino; mesmo assim, o F1 macro de validação
+seguiu em patamar alto. Com aumento, as curvas ficaram mais próximas, mas a parada antecipada
+ocorreu mais cedo. A diferença entre as duas opções (0,9743 contra 0,9716) é menor
+que a variação entre sementes: a configuração escolhida, treinada também com as sementes 43 e 44,
+obteve F1 macro de validação de 0,9743; 0,9736; 0,9705. A validação, portanto, não separou as duas
+opções com segurança.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.92\textwidth]{curvas_treino.png}
+\caption{Perda (escala logarítmica) e F1 macro por época no treino e na validação. A linha
+tracejada marca a época salva; as métricas de treino incluem \emph{dropout} e aumento ativos.}
+\label{fig:curvas}
+\end{figure}
+
+\subsection{Extensão: MobileNetV2 com transferência de aprendizado}
+
+Como extensão, avaliamos a MobileNetV2 \cite{sandler2018}, uma rede projetada para dispositivos com
+pouca capacidade de processamento, partindo de pesos treinados no ImageNet \cite{deng2009}. Essa
+transferência de aprendizado reaproveita filtros gerais de bordas, texturas e formas. Trocamos a
+última camada por uma saída única e ajustamos toda a rede com taxa de aprendizado 0,0001, por até
+15 épocas. A MobileNetV2 tem 2.225.153 parâmetros e atingiu F1 macro de
+0,9876 na validação, na época 2.
+
+\subsection{O que a CNN-3 extrai da imagem}\label{sec:mapas}
+
+A Figura~\ref{fig:mapas} retoma o par das Figuras~\ref{fig:hsv} a~\ref{fig:hog}. As colunas
+intermediárias mostram mapas internos da CNN-3 treinada, e a última mostra o Grad-CAM
+\cite{selvaraju2017}, que combina os mapas do bloco 3 ponderados pela influência de cada um na
+decisão. No primeiro bloco, os mapas ainda se parecem com a imagem e realçam regiões claras e
+bordas. Nos blocos 2 e 3, a diferença entre as classes fica nítida: na vaga ocupada, as ativações
+se concentram em faróis, retrovisor, placa e contorno das rodas; na livre, quase não há ativação,
+exceto em marcações e bordas. Em vez de um histograma que descarta a posição ou de células com
+regra fixa (Seção~\ref{sec:limites}), a CNN-3 preserva onde cada padrão aparece e aprende quais
+combinações importam. Os mapas ilustram dois exemplos e não provam que a rede use sempre as mesmas
+pistas.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{mapas_cnn.png}
+\caption{Mapas internos da CNN-3 e Grad-CAM para o mesmo par de treino das
+Figuras~\ref{fig:hsv} a~\ref{fig:hog}. Cores claras indicam ativação maior.}\label{fig:mapas}
+\end{figure}
+
+% ======================================================================
+\section{Comparação no teste}\label{sec:teste}
+
+Todos os números desta seção vêm das mesmas 1.500 imagens de teste, consultadas só depois que
+cada modelo estava congelado.
+
+\subsection{Desempenho geral}
+
+A Tabela~\ref{tab:comparacao} reúne todos os modelos, com duas referências clássicas. O LBP é a
+escolha da validação, prevista pelo protocolo. A combinação HSV + LBP + HOG teve o melhor resultado
+clássico no teste e, por ter sido destacada depois de ver o teste, é uma referência favorável à
+abordagem clássica. A CNN-3 obteve F1 macro de 0,9829 (IC 95\% [0,976; 0,989]). O intervalo não se
+sobrepõe ao de nenhum método clássico: a combinação ficou em 0,9295 [0,916; 0,942], e o
+LBP, em 0,8998 [0,883; 0,916]. A MobileNetV2 alcançou 0,9911 [0,985; 0,996].
+
+\begin{table}[htb]
+\centering
+\caption{Desempenho no teste. O IC 95\% vem do \emph{bootstrap} agrupado por captura. As linhas de
+semente 43 e 44 repetem a CNN-3 com outra inicialização.}\label{tab:comparacao}
+{\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Modelo & Abordagem & Acurácia & F1 macro & IC 95\% do F1 macro \\
+\midrule
+Majoritário & Clássica & 0,5747 & 0,3649 & — \\
+HSV + SVM & Clássica & 0,8080 & 0,8051 & [0,782; 0,827] \\
+HOG + SVM & Clássica & 0,9127 & 0,9114 & [0,897; 0,925] \\
+LBP + SVM & Clássica & 0,9020 & 0,8998 & [0,883; 0,916] \\
+HSV + LBP + HOG + SVM & Clássica & 0,9307 & 0,9295 & [0,916; 0,942] \\
+CNN-3 & Rede neural & 0,9833 & 0,9829 & [0,976; 0,989] \\
+CNN-3 (semente 43) & Rede neural & 0,9873 & 0,9871 & [0,981; 0,993] \\
+CNN-3 (semente 44) & Rede neural & 0,9873 & 0,9870 & [0,981; 0,992] \\
+MobileNetV2 & Rede neural & 0,9913 & 0,9911 & [0,985; 0,996] \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+Na Figura~\ref{fig:comparacao}, os métodos clássicos ocupam a faixa de 0,80 a 0,93, e as redes, a
+faixa acima de 0,98. A variação entre as três sementes da CNN-3 é pequena diante dessa separação:
+média de 0,9857 e desvio-padrão de 0,0024; a semente principal, fixada
+antes do teste, ficou com o menor valor. A configuração com aumento de dados, não escolhida, obteve
+0,9802, o que confirma que essa escolha teve pouco efeito.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.85\textwidth]{comparacao_ic.png}
+\caption{F1 macro no teste com IC 95\%. A separação entre métodos clássicos e redes é maior que a
+incerteza de cada estimativa.}\label{fig:comparacao}
+\end{figure}
+
+\subsection{Comparações pareadas}
+
+Como todos os modelos foram avaliados nas mesmas imagens, a comparação pareada da
+Tabela~\ref{tab:pares} é mais informativa que os intervalos isolados. Diante do LBP, a CNN-3
+acertou 137 imagens que o LBP errou e errou apenas 15 que ele acertou;
+diante da combinação, a proporção foi de 98 para 19. Nos
+dois casos, o intervalo da diferença fica inteiro acima de zero e o McNemar dá
+p < 0,0001. Entre as redes, a MobileNetV2 superou a CNN-3 em 0,0082
+(intervalo [0,0014; 0,0156]; p = 0,0290), diferença pequena, menor que a
+variação entre sementes e apoiada em uma única semente da MobileNetV2.
+
+\begin{table}[htb]
+\centering
+\caption{Comparações pareadas no teste. ``Só A'' conta imagens em que apenas o primeiro modelo do
+par acerta; ``Só B'', o contrário.}\label{tab:pares}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Comparação & Diferença de F1 macro & IC 95\% & Só A acerta & Só B acerta & p (McNemar) \\
+\midrule
+CNN-3 $-$ LBP & 0,0831 & [0,0668; 0,1002] & 137 & 15 & < 0,0001 \\
+CNN-3 $-$ HSV+LBP+HOG & 0,0534 & [0,0397; 0,0674] & 98 & 19 & < 0,0001 \\
+MobileNetV2 $-$ CNN-3 & 0,0082 & [0,0014; 0,0156] & 19 & 7 & 0,0290 \\
+MobileNetV2 $-$ HSV+LBP+HOG & 0,0616 & [0,0482; 0,0760] & 100 & 9 & < 0,0001 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+\subsection{Desempenho por classe}
+
+A Tabela~\ref{tab:classes} mostra que a CNN-3 melhora as duas classes, mas não de forma simétrica:
+o \emph{recall} de ocupadas chega a 0,9930, e o de livres, a 0,9702.
+Nas matrizes de confusão da Figura~\ref{fig:confusao}, a CNN-3 classificou 6
+vagas ocupadas como livres e 19 livres como ocupadas. Na prática, o primeiro
+erro é o mais incômodo, porque leva um motorista a uma vaga indisponível, e foi justamente o mais
+raro.
+
+\begin{table}[htb]
+\centering
+\caption{Precisão (P), \emph{recall} (R) e F1 por classe no teste.}\label{tab:classes}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Modelo & P livre & R livre & F1 livre & P ocup. & R ocup. & F1 ocup. \\
+\midrule
+LBP + SVM & 0,883 & 0,887 & 0,885 & 0,916 & 0,913 & 0,915 \\
+HSV + LBP + HOG + SVM & 0,897 & 0,945 & 0,921 & 0,958 & 0,920 & 0,938 \\
+CNN-3 & 0,990 & 0,970 & 0,980 & 0,978 & 0,993 & 0,986 \\
+MobileNetV2 & 0,994 & 0,986 & 0,990 & 0,990 & 0,995 & 0,992 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{confusao_comparada.png}
+\caption{Matrizes de confusão no teste, com a contagem e o percentual da classe verdadeira.}
+\label{fig:confusao}
+\end{figure}
+
+\subsection{Custo computacional}
+
+A Tabela~\ref{tab:custo} separa treino e inferência; ``preparo'' é tudo que antecede o
+classificador, como ler a imagem e calcular o descritor. A SVM do LBP ajustou-se em
+0,005~s e a da combinação, em 5,95~s; a CNN-3 precisou de
+15,9 minutos e a MobileNetV2, de 5,8 minutos. Na inferência, a
+CNN-3 gasta 2,596~ms por imagem, próximo do LBP (2,019~ms) e abaixo da
+combinação (6,456~ms), cujo HOG domina o preparo. Os tempos vêm de uma única execução
+em CPU, sem estimativa de variabilidade.
+
+\begin{table}[htb]
+\centering
+\caption{Custo das configurações selecionadas em CPU (AMD Ryzen 7 9800X3D, 8 \emph{threads}).
+Predição medida em lote, sobre imagens já carregadas.}\label{tab:custo}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Modelo & Dim./parâm. & Preparo treino (s) & Ajuste (s) & Preparo ms/img & Predição ms/img & Total ms/img \\
+\midrule
+LBP + SVM & 10 & 14,1 & 0,005 & 2,019 & 0,0002 & 2,019 \\
+HSV + LBP + HOG + SVM & 8.158 & 37,6 & 5,952 & 6,436 & 0,0198 & 6,456 \\
+CNN-3 & 4.288.257 & 3,5 & 952 & 0,492 & 2,103 & 2,596 \\
+MobileNetV2 & 2.225.153 & 3,5 & 346 & 0,492 & 1,970 & 2,462 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+% ======================================================================
+\section{Robustez: clima e câmera nova}\label{sec:robustez}
+
+\subsection{Desempenho por clima}
+
+A Tabela~\ref{tab:clima} e a Figura~\ref{fig:clima} dividem o teste por clima. A CNN-3 superou os
+métodos clássicos em todas as condições, com a maior diferença no sol: 0,982 contra
+0,876 do LBP e 0,928 da combinação. O sol era justamente a
+condição mais difícil para o LBP, possivelmente por causa das sombras fortes. Para a CNN-3, a
+condição mais difícil foi a chuva (0,975, IC [0,961; 0,987]). Dois cuidados
+limitam essa leitura: a validação não tinha chuva, e clima, data e ocupação variam juntos, de modo
+que os grupos descrevem onde o desempenho mudou sem isolar a causa.
+
+\begin{table}[htb]
+\centering
+\caption{F1 macro por clima no teste, com o número de vagas livres e ocupadas de cada grupo.}
+\label{tab:clima}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Clima & N (livre/ocup.) & LBP & HSV+LBP+HOG & CNN-3 & MobileNetV2 \\
+\midrule
+SUNNY & 593 (363/230) & 0,876 & 0,928 & 0,982 & 0,998 \\
+OVERCAST & 301 (81/220) & 0,951 & 0,947 & 0,991 & 0,996 \\
+RAINY & 606 (194/412) & 0,886 & 0,909 & 0,975 & 0,979 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.9\textwidth]{clima_comparado.png}
+\caption{F1 macro por clima com IC 95\%. Os grupos têm tamanhos e proporções de classe
+diferentes.}\label{fig:clima}
+\end{figure}
+
+\subsection{Generalização para uma câmera nova}\label{sec:camera}
+
+No teste principal, todas as câmeras e vagas aparecem no treino, e um modelo poderia aprender a
+aparência de cada vaga em vez do conceito de ocupação. Para medir esse risco, repetimos o treino
+nove vezes, cada vez sem uma das câmeras, e testamos cada modelo apenas nas imagens da câmera
+retirada, com hiperparâmetros fixos. Cada uma das 1.500 imagens recebeu, assim, uma previsão
+de um modelo que nunca viu a sua câmera. Como várias câmeras observam a mesma área, 114 das 164
+vagas aparecem em mais de uma câmera: o experimento testa um novo ponto de vista, e nem sempre uma
+vaga nova.
+
+\begin{table}[htb]
+\centering
+\caption{F1 macro com a câmera vista no treino e com a câmera retirada do treino, nas mesmas
+imagens. A diferença é câmera nova menos câmera vista.}\label{tab:generalizacao}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Modelo & F1 câmera vista & F1 câmera nova & IC 95\% (nova) & Diferença & IC 95\% da diferença \\
+\midrule
+LBP + SVM & 0,8998 & 0,8963 & [0,880; 0,913] & $-$0,0036 & [$-$0,0086; 0,0012] \\
+HSV + LBP + HOG + SVM & 0,9295 & 0,9054 & [0,889; 0,920] & $-$0,0241 & [$-$0,0365; $-$0,0122] \\
+CNN-3 & 0,9829 & 0,9693 & [0,960; 0,978] & $-$0,0136 & [$-$0,0227; $-$0,0041] \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+A Tabela~\ref{tab:generalizacao} mostra que a CNN-3 perdeu 0,0136 de F1 macro (IC 95\%
+da diferença: [$-$0,0227; $-$0,0041]), queda real, porém pequena. A combinação perdeu mais,
+0,0241, o que sugere que parte do seu desempenho vinha da aparência específica de
+cada vista. O LBP praticamente não mudou: seu histograma tem poucas dimensões e a SVM usa
+regularização forte, e 1.487 das 1.500 previsões ficaram iguais às do teste principal. Mesmo com
+a câmera nova, a CNN-3 ficou 0,0730 acima do LBP (IC 95\% [0,0556; 0,0899]) e
+0,0638 acima da combinação (IC 95\% [0,0480; 0,0810]), com McNemar
+p < 0,0001. A Figura~\ref{fig:generalizacao} detalha o efeito: a CNN-3 piorou em
+6 das nove câmeras, e o pior caso foi a câmera 1 (F1 macro 0,895, n=161), também a pior para os
+métodos clássicos.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{generalizacao.png}
+\caption{F1 macro por câmera do teste, com a câmera vista (círculo) e retirada do treino
+(losango). Quando os dois valores coincidem, só o losango aparece.}\label{fig:generalizacao}
+\end{figure}
+
+% ======================================================================
+\section{Análise de erros}\label{sec:erros}
+
+\subsection{Erros compartilhados e exclusivos}
+
+Das 1.500 imagens de teste, o LBP e a CNN-3 erraram juntos apenas 10;
+outras 137 foram erradas só pelo LBP e 15, só pela CNN-3.
+Os erros da CNN-3, portanto, não são um subconjunto dos clássicos. A Figura~\ref{fig:discordancias}
+mostra exemplos: na linha de cima, a CNN-3 acerta vagas livres com sombras de postes e carros
+escuros sob chuva; na de baixo, erra vagas livres com galhos e manchas que o LBP resolveu.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.95\textwidth]{discordancias.png}
+\caption{Imagens em que apenas um dos modelos acerta. Origem: CNRPark+EXT.}
+\label{fig:discordancias}
+\end{figure}
+
+\subsection{Categorias de erro}
+
+Classificamos as 162 imagens erradas pelo LBP ou pela CNN-3 em categorias visuais.
+A anotação foi cega quanto ao modelo: as imagens apareceram embaralhadas, apenas com rótulo, clima
+e câmera, e cada uma recebeu uma categoria segundo regras escritas antes da inspeção. A
+Tabela~\ref{tab:anotacao} cruza depois as categorias com os erros de cada modelo. A CNN-3 eliminou
+quase todos os erros associados a sombras (de 36 para 4) e sem
+causa aparente (de 37 para 5); este segundo grupo inclui
+muitas vagas com um carro inteiro e visível que o LBP classificou como livres
+(Figura~\ref{fig:erros_lbp}).
+
+\begin{table}[htb]
+\centering
+\caption{Categoria visual dos erros. Uma imagem errada pelos dois modelos conta nas duas colunas.}
+\label{tab:anotacao}
+{\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Categoria & Erros LBP & \% LBP & Erros CNN-3 & \% CNN-3 \\
+\midrule
+Sombra forte & 36 & 24\% & 4 & 16\% \\
+Chuva ou reflexo & 20 & 14\% & 4 & 16\% \\
+Oclusão por vegetação ou objeto & 40 & 27\% & 9 & 36\% \\
+Veículo parcial ou na borda & 2 & 1\% & 0 & 0\% \\
+Baixa iluminação & 3 & 2\% & 1 & 4\% \\
+Perspectiva ou vaga vizinha & 8 & 5\% & 2 & 8\% \\
+Rótulo duvidoso & 1 & 1\% & 0 & 0\% \\
+Sem causa aparente & 37 & 25\% & 5 & 20\% \\
+Total & 147 & 100\% & 25 & 100\% \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.8\textwidth]{erros_vencedor.png}
+\caption{Erros do LBP + SVM no teste, até seis por direção, amostrados com semente 42.}
+\label{fig:erros_lbp}
+\end{figure}
+
+Os erros restantes da CNN-3 (Figura~\ref{fig:erros_cnn}) concentram-se em oclusão por vegetação
+(9 dos 25 erros), chuva e sombras. Uma das imagens ocupadas da câmera
+9 é praticamente preta e também foi errada pelo LBP. Na câmera 1, um carro vizinho ocupa grande
+parte de um recorte rotulado como livre, caso em que a fronteira entre erro do modelo e limitação do
+recorte é discutível. A anotação foi feita por um único anotador, e as categorias se sobrepõem;
+os números indicam tendências, não causas.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.8\textwidth]{erros_cnn.png}
+\caption{Erros da CNN-3, até seis por direção de erro, com a probabilidade de ocupação p.}
+\label{fig:erros_cnn}
+\end{figure}
+
+\subsection{Onde a CNN-3 procura evidência}
+
+A Figura~\ref{fig:gradcam} aplica o Grad-CAM a dois exemplos de cada célula da matriz de confusão.
+Nos acertos de vagas ocupadas, as regiões destacadas ficam sobre o veículo; nos acertos de vagas
+livres, sobre o asfalto e as marcações. Nos erros, o mapa se espalha sobre texturas irregulares do
+asfalto ou sobre galhos. Nos exemplos examinados, a CNN-3 olha para o veículo quando ele existe.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{gradcam.png}
+\caption{Grad-CAM da CNN-3 em dois exemplos de cada célula da matriz de confusão.}
+\label{fig:gradcam}
+\end{figure}
+
+% ======================================================================
+\section{Discussão}\label{sec:discussao}
+
+Nas condições avaliadas, a CNN-3 superou todas as representações clássicas em todas as métricas,
+nas duas classes e nos três climas, por margens maiores que a incerteza estimada: a diferença de
+F1 macro em relação à melhor combinação clássica foi de 0,0534, com intervalo
+[0,0397; 0,0674]. A análise de erros confirma o limite antecipado na
+Seção~\ref{sec:limites}: os erros que a CNN-3 eliminou eram, sobretudo, sombras e carros bem
+visíveis, situações em que um histograma global confunde o que está na vaga. Os mapas internos e o
+Grad-CAM são compatíveis com essa explicação, embora não a provem.
+
+Isso não torna os métodos clássicos inúteis. O LBP descreve uma vaga com dez números, treina em
+milissegundos e é interpretável; com poucos dados rotulados ou sem recursos para treinar redes,
+essas vantagens pesam. O custo de treino é a maior desvantagem da CNN-3, cerca de
+15,9 minutos em CPU, mas na inferência ela não se mostrou mais lenta que a combinação
+clássica. A transferência de aprendizado foi a melhor opção em desempenho, mas sua vantagem sobre a
+CNN-3 é pequena. O experimento de câmera nova responde a uma objeção natural: sem a câmera do
+teste, a rede perdeu 0,0136 de F1 macro e manteve vantagem de 0,0730 sobre o
+LBP, de modo que a memorização da aparência de cada vaga explica, no máximo, uma parte pequena do
+resultado.
+
+As conclusões têm limites. Todas as imagens vêm de um único estacionamento, com nove câmeras e 23
+dias; o teste cobre apenas cinco dias, e o \emph{bootstrap} por captura não representa a
+correlação entre imagens do mesmo dia. A validação não tinha chuva e era mais desbalanceada que o
+teste. Não exploramos outras arquiteturas, taxas de aprendizado ou limiares, os tempos vêm de uma
+única máquina e a anotação dos erros é de um único anotador.
+
+% ======================================================================
+\section{Conclusão}\label{sec:conclusao}
+
+Este trabalho partiu de uma linha de base clássica e, sob o mesmo protocolo, verificou se uma rede
+neural convolucional supera seus limites na classificação de vagas. A linha de base chegou a
+0,9295 de F1 macro no teste com HSV + LBP + HOG e SVM linear, e a 0,8998 com o LBP
+escolhido pela validação. Nas mesmas imagens, uma CNN de três blocos treinada do zero chegou a
+0,9829, e uma MobileNetV2 pré-treinada, a 0,9911. A vantagem das redes foi
+consistente entre classes, climas e sementes; quando uma câmera inteira foi retirada do treino, a
+CNN-3 caiu de 0,9829 para 0,9693 e continuou acima dos dois métodos
+clássicos.
+
+Nas condições estudadas, com milhares de imagens rotuladas e uma CPU comum, a CNN é a escolha mais
+adequada: treina em minutos, classifica uma vaga em poucos milissegundos e erra muito menos. A
+abordagem clássica continua útil como referência rápida e interpretável. Trabalhos futuros
+poderiam avaliar estacionamentos diferentes, anotar os erros com mais de um avaliador e testar se a
+combinação das duas abordagens corrige os erros que cada uma comete sozinha.
+
+\section*{Disponibilidade dos materiais}
+
+\begin{itemize}
+  \item \textbf{Conjunto de dados:} página do CNRPark+EXT, \url{http://cnrpark.it/}; recortes
+  CNR-EXT usados,
+  \url{https://github.com/fabiocarrara/deep-parking/releases/download/archive/CNR-EXT-Patches-150x150.zip}.
+  \item \textbf{Código da solução:} \url{https://github.com/Soul-Legend/VisaoComputacional}.
+  \item \textbf{Checkpoints das redes:}
+  \url{https://github.com/Soul-Legend/VisaoComputacional/tree/main/modelos/t2}, arquivos
+  \texttt{cnn3\_sem\_s42.pt} (CNN-3) e \texttt{mobilenet\_sem\_s42.pt} (MobileNetV2).
+  \item \textbf{Apresentação:}
+  \url{https://docs.google.com/presentation/d/1pJXLdmfwEZHV80QnxFSoaokT9XVGroyVFWL9JKww0yQ/edit?usp=sharing}.
+  \item \textbf{Vídeo:} \url{https://www.youtube.com/watch?v=_nHW_uV2Lbo}.
+\end{itemize}
+
+O arquivo \texttt{docs/reproducao.md} do repositório lista os comandos de cada etapa. Os
+experimentos usaram Windows-11-10.0.26200-SP0, Python com PyTorch 2.15.0+cpu \cite{paszke2019} em CPU e o
+manifesto de imagens de identidade SHA-256 \texttt{f7ac99e8b862efdf}. Os SHA-256 dos dois
+checkpoints conferem com os registrados no congelamento dos modelos.
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}
