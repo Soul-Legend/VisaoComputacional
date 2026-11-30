@@ -1,7 +1,7 @@
-"""Relatorio final unico gerado das evidencias congeladas das duas etapas (classica e redes).
+"""Valores do T2 lidos das evidencias congeladas, usados para preencher o artigo SBC.
 
 Todos os numeros vem dos arquivos de resultados; o texto interpretativo fica em
-relatorios/final/modelo.md. Um marcador nao preenchido interrompe a geracao.
+relatorios/artigo/modelo.tex (veja artigo.py).
 """
 
 import json
@@ -12,7 +12,7 @@ import pandas as pd
 
 from .comparacao import NOMES
 from .configuracao import carregar_config
-from .relatorio import preencher, renderizar_pdf, substituicoes_t1, tabela
+from .relatorio import tabela
 
 
 def br(value, digits=3):
@@ -407,24 +407,3 @@ def substituicoes_anotacao(config, annotation):
         "tabela_anotacao": tabela(["Categoria", "Erros LBP", "% LBP", "Erros CNN-3", "% CNN-3"], rows),
         "anotacao_itens": str(len(data)),
     }
-
-
-def relatorio_final(config):
-    report_dir = Path(config["report_dir"])
-    report_dir.mkdir(parents=True, exist_ok=True)
-    config_t1 = carregar_config(config["t1_config"])
-    replacements = substituicoes_t1(config_t1, report_dir)
-    replacements.update(substituicoes_t2(config, report_dir))
-    # Valores herdados do relatorio classico usam ponto; aqui o texto usa virgula decimal.
-    for key in ("c", "val_f1", "val_f1_combinado"):
-        replacements[key] = replacements[key].replace(".", ",")
-    content = preencher(report_dir / "modelo.md", replacements)
-    source = report_dir / "relatorio.md"
-    source.write_text(content, encoding="utf-8")
-    renderizar_pdf(
-        source,
-        source.with_suffix(".pdf"),
-        cabecalho="INE5443 | Ocupação de vagas: de descritores clássicos a redes convolucionais",
-        titulo="Classificação de ocupação de vagas: de descritores clássicos a redes convolucionais",
-        recuo=True,
-    )

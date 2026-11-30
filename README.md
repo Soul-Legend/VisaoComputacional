@@ -4,7 +4,6 @@ Classificação de recortes de vagas em **livre (0)** ou **ocupada (1)**. O T1 u
 linear; o T2 usa uma CNN treinada do zero (CNN-3) e, como extensão, MobileNetV2 pré-treinada, no mesmo
 manifesto, nas mesmas partições e no mesmo teste.
 
-**Relatório final combinado (T1 + T2):** [Markdown](relatorios/final/relatorio.md) e [PDF](relatorios/final/relatorio.pdf).
 **Artigo no formato SBC:** [PDF](relatorios/artigo/artigo.pdf) e [LaTeX](relatorios/artigo/artigo.tex).
 
 Código reutilizável em `src/`, parâmetros em `configs/`, documentação em `docs/`, evidências em
@@ -78,7 +77,7 @@ Intervalos de 95% por bootstrap agrupado por captura (695 capturas, 2.000 reamos
 CNN-3 menos HSV + LBP + HOG: +0,0534 de F1 macro, IC [0,040; 0,067], McNemar p < 0,0001.
 As sementes 43 e 44 da CNN-3 obtiveram 0,9871 e 0,9870. Com a câmera do teste fora do treino
 (uma câmera por vez), a CNN-3 caiu para 0,9693, contra 0,9054 da combinação e 0,8963 do LBP no mesmo
-cenário. A análise cega dos erros está no relatório final.
+cenário. A análise cega dos erros está no artigo.
 
 - [Métricas do T2](resultados/t2/metricas/), [predições](resultados/t2/predicoes/) e [figuras](resultados/t2/figuras/).
-- Comandos do T2 em [reprodução](docs/reproducao.md#t2-redes-neurais-e-relatório-combinado).
+- Comandos do T2 em [reprodução](docs/reproducao.md#t2-redes-neurais-e-artigo).

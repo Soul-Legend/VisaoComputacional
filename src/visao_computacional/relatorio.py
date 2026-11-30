@@ -242,7 +242,6 @@ def renderizar_pdf(
         html = md.renderer.renderInline(token.children or [], md.options, {})
         for a, b in (("strong", "b"), ("em", "i")):
             html = html.replace(f"<{a}>", f"<{b}>").replace(f"</{a}>", f"</{b}>")
-        html = html.replace("<a href=", '<a color="#173c69" href=')  # links clicaveis no PDF
         return html.replace("<code>", '<font name="Courier">').replace("</code>", "</font>")
 
     story, i, list_depth, pending_cols = [], 0, 0, None

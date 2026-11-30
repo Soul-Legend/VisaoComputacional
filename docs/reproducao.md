@@ -108,7 +108,7 @@ Após qualquer alteração, renderize as páginas com Poppler (`pdftoppm`) ou ou
 legibilidade, tabelas, figuras, paginação e correspondência com o Markdown. O alvo de extensão
 do relatório é uma escolha do projeto, não uma norma de formatação do professor.
 
-## T2: redes neurais e relatório combinado
+## T2: redes neurais e artigo
 
 O T2 usa o mesmo manifesto, os mesmos dados brutos e as predições congeladas do T1.
 Instale o PyTorch para CPU (o experimento publicado usou torch 2.15.0 e torchvision 0.29.2):
@@ -129,7 +129,6 @@ As etapas usam `configs/t2.yaml` por padrão, na ordem abaixo:
 .venv\Scripts\python -m visao_computacional.cli generalizacao
 .venv\Scripts\python -m visao_computacional.cli comparar
 .venv\Scripts\python -m visao_computacional.cli redes-figuras
-.venv\Scripts\python -m visao_computacional.cli relatorio-final
 .venv\Scripts\python -m visao_computacional.cli artigo
 ```
 
@@ -142,9 +141,9 @@ As etapas usam `configs/t2.yaml` por padrão, na ordem abaixo:
   (cerca de 1h em CPU). Dobras concluídas são reaproveitadas.
 - `comparar` calcula intervalos por bootstrap agrupado por captura e testes pareados.
 - `redes-figuras` gera as figuras e as montagens para a anotação cega dos erros em
-  `resultados/t2/anotacao/`. As categorias atribuídas ficam em `relatorios/final/anotacao_erros.csv`.
-- `relatorio-final` preenche `relatorios/final/modelo.md` e gera Markdown e PDF.
-- `artigo` gera a versão em artigo no formato da SBC: preenche `relatorios/artigo/modelo.tex`,
+  `resultados/t2/anotacao/`. As categorias atribuídas ficam em `relatorios/final/anotacao_erros.csv`, e as regras da
+  anotação, em `relatorios/final/anotacao_regras.md`.
+- `artigo` gera o relatório final, um artigo no formato da SBC: preenche `relatorios/artigo/modelo.tex`,
   copia as figuras para `relatorios/artigo/figuras/` e escreve `artigo.tex`. Se houver LaTeX
   instalado (testado com MiKTeX 26.5, pdflatex + bibtex), compila também `artigo.pdf`. A pasta
   é autocontida: `artigo.tex`, `referencias.bib`, `sbc-template.sty`, `sbc.bst` e `figuras/`
